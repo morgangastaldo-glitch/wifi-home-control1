@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>WiFi Home Control</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;700;800&display=swap');
+:root{
+  --bg:#060a0d;--surface:#0c1219;--surface2:#111820;
+  --border:#1a2535;--border2:#243040;
+  --green:#2af5a8;--green-dim:rgba(42,245,168,0.1);
+  --blue:#3da8f5;--blue-dim:rgba(61,168,245,0.1);
+  --yellow:#f5c842;--yellow-dim:rgba(245,200,66,0.08);
+  --red:#f5503d;--red-dim:rgba(245,80,61,0.08);
+  --purple:#b06af5;--purple-dim:rgba(176,106,245,0.1);
+  --orange:#f5883d;--orange-dim:rgba(245,136,61,0.1);
+  --text:#c8d8e8;--muted:#4a5f72;--muted2:#2a3a48;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:'Space Mono',monospace;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:24px 16px 80px;background-image:radial-gradient(ellipse 60% 25% at 50% 0%,rgba(61,168,245,0.05) 0%,transparent 70%);}
+
+/* HEADER */
+.app-header{text-align:center;margin-bottom:28px;}
+.app-title{font-family:'Syne',sans-serif;font-weight:800;font-size:26px;color:var(--blue);letter-spacing:3px;text-transform:uppercase;}
+.app-sub{font-size:9px;color:var(--muted);letter-spacing:3px;margin-top:4px;text-transform:uppercase;}
+.conn-mode-badge{display:inline-block;margin-top:8px;padding:3px 10px;border-radius:20px;font-size:8px;letter-spacing:2px;text-transform:uppercase;border:1px solid rgba(61,168,245,0.3);color:var(--blue);background:var(--blue-dim);}
+
+/* STATUS */
+#status{width:100%;max-width:440px;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px 14px;font-size:11px;line-height:1.7;min-height:42px;margin-bottom:18px;}
+.ok{color:var(--green);}.err{color:var(--red);}.info{color:var(--blue);}.warn{color:var(--yellow);}
+
+/* ── CONNECT FORM ── */
+#connectSection{width:100%;max-width:440px;margin-bottom:18px;}
+.connect-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:20px;}
+.connect-card-title{font-family:'Syne',sans-serif;font-weight:700;font-size:14px;color:var(--blue);margin-bottom:16px;display:flex;align-items:center;gap:8px;}
+.input-group{margin-bottom:12px;}
+.input-label{font-size:9px;color:var(--muted);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:5px;}
+.input-row{display:flex;gap:8px;}
+.text-input{flex:1;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px 12px;color:var(--text);font-family:'Space Mono',monospace;font-size:12px;outline:none;transition:border-color 0.2s;}
+.text-input:focus{border-color:var(--blue);}
+.text-input.port{width:90px;flex:none;}
+.connect-btn{width:100%;padding:13px;border-radius:10px;border:none;font-family:'Syne',sans-serif;font-weight:700;font-size:13px;letter-spacing:1px;cursor:pointer;transition:all 0.2s;background:var(--blue);color:#060a0d;}
+.connect-btn:hover{opacity:0.85;transform:translateY(-1px);}
+.connect-btn:active{transform:scale(0.97);}
+.connect-btn:disabled{opacity:0.4;cursor:not-allowed;transform:none;}
+
+/* tabs */
+.conn-tabs{display:flex;gap:6px;margin-bottom:16px;}
+.conn-tab{flex:1;padding:8px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--muted);font-family:'Space Mono',monospace;font-size:10px;cursor:pointer;transition:all 0.2s;text-align:center;}
+.conn-tab.active{border-color:var(--blue);color:var(--blue);background:var(--blue-dim);}
+.tab-pane{display:none;}
+.tab-pane.active{display:block;}
+
+/* info box */
+.info-box{background:rgba(61,168,245,0.05);border:1px solid rgba(61,168,245,0.15);border-radius:8px;padding:10px 12px;font-size:9px;color:var(--muted);line-height:1.7;margin-top:10px;}
+.info-box strong{color:var(--blue);}
+.info-box code{color:var(--green);background:var(--green-dim);padding:1px 4px;border-radius:3px;font-size:8px;}
+
+/* ── DEVICE LIST ── */
+#deviceList{width:100%;max-width:440px;}
+.list-header{font-size:9px;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid var(--border);}
+.dev-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 16px;margin-bottom:10px;cursor:pointer;transition:all 0.2s;display:flex;align-items:center;gap:14px;}
+.dev-card:hover{border-color:var(--border2);background:var(--surface2);}
+.dev-icon-wrap{width:44px;height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0;background:var(--blue-dim);border:1px solid rgba(61,168,245,0.2);}
+.dev-info{flex:1;min-width:0;}
+.dev-name{font-family:'Syne',sans-serif;font-weight:700;font-size:14px;color:#e6f0f8;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.dev-type{font-size:10px;color:var(--blue);margin-bottom:2px;}
+.dev-meta{font-size:9px;color:var(--muted);}
+.dev-arrow{color:var(--muted);font-size:14px;}
+.ws-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--green);margin-right:5px;box-shadow:0 0 6px var(--green);}
+.ws-dot.offline{background:var(--red);box-shadow:0 0 6px var(--red);}
+
+/* ═══ DEVICE PANEL ═══ */
+#devicePanel{width:100%;max-width:440px;display:none;}
+.panel-header{display:flex;align-items:center;gap:12px;margin-bottom:16px;}
+.back-btn{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:8px 14px;color:var(--text);cursor:pointer;font-size:15px;transition:all 0.15s;white-space:nowrap;}
+.back-btn:hover{border-color:var(--border2);}
+.panel-title-wrap{flex:1;min-width:0;}
+.panel-title{font-family:'Syne',sans-serif;font-weight:700;font-size:16px;color:var(--blue);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.panel-sub{font-size:9px;color:var(--muted);margin-top:2px;}
+
+/* ID CARD */
+.id-card{border-radius:16px;padding:20px;margin-bottom:16px;display:flex;align-items:center;gap:16px;position:relative;overflow:hidden;}
+.id-card-icon{font-size:52px;flex-shrink:0;}
+.id-card-body{flex:1;min-width:0;}
+.id-card-what{font-size:9px;letter-spacing:2px;text-transform:uppercase;margin-bottom:4px;opacity:0.7;}
+.id-card-name{font-family:'Syne',sans-serif;font-weight:800;font-size:20px;color:#fff;margin-bottom:4px;}
+.id-card-host{font-size:10px;color:var(--muted);margin-bottom:4px;font-family:'Space Mono',monospace;}
+.id-card-type{font-family:'Syne',sans-serif;font-weight:700;font-size:13px;margin-bottom:6px;}
+.id-card-desc{font-size:10px;line-height:1.6;opacity:0.75;}
+
+/* QUICK COMMANDS */
+.qc-section{margin-bottom:16px;}
+.qc-title{font-size:9px;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-bottom:10px;}
+.qc-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
+.qc-grid.cols2{grid-template-columns:repeat(2,1fr);}
+.qc-grid.cols4{grid-template-columns:repeat(4,1fr);}
+.qc-btn{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:14px 8px;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;transition:all 0.2s;-webkit-tap-highlight-color:transparent;}
+.qc-btn:hover{border-color:var(--border2);background:var(--surface2);transform:translateY(-2px);}
+.qc-btn:active{transform:scale(0.94);}
+.qc-btn.on{border-color:var(--blue);background:var(--blue-dim);}
+.qc-btn.danger{border-color:rgba(245,80,61,0.3);background:var(--red-dim);}
+.qc-icon{font-size:26px;line-height:1;}
+.qc-label{font-size:9px;color:var(--muted);letter-spacing:0.5px;text-align:center;line-height:1.4;}
+.qc-btn.on .qc-label{color:var(--blue);}
+.qc-btn.danger .qc-label{color:var(--red);}
+
+/* FEATURES */
+.feat-section{margin-bottom:16px;}
+.feat-title{font-size:9px;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-bottom:10px;}
+.feat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;}
+.feat-item{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 6px;display:flex;flex-direction:column;align-items:center;gap:5px;}
+.feat-icon{font-size:22px;}
+.feat-name{font-size:8px;color:var(--muted);text-align:center;line-height:1.3;}
+.feat-item.active{border-color:rgba(61,168,245,0.3);background:var(--blue-dim);}
+.feat-item.active .feat-name{color:var(--blue);}
+
+/* SEND MESSAGE SECTION */
+.msg-section{margin-bottom:16px;}
+.msg-title{font-size:9px;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-bottom:10px;}
+.msg-box{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px;}
+.msg-row{display:flex;gap:8px;margin-bottom:10px;}
+.msg-input{flex:1;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:9px 12px;color:var(--text);font-family:'Space Mono',monospace;font-size:12px;outline:none;transition:border-color 0.2s;}
+.msg-input:focus{border-color:var(--blue);}
+.msg-send-btn{padding:9px 16px;border-radius:8px;border:none;background:var(--blue);color:#060a0d;font-family:'Space Mono',monospace;font-weight:bold;font-size:10px;cursor:pointer;white-space:nowrap;transition:all 0.15s;}
+.msg-send-btn:hover{opacity:0.85;}
+
+/* MESSAGE LOG */
+.msg-log{background:rgba(61,168,245,0.03);border:1px solid var(--border);border-radius:8px;padding:8px 10px;max-height:120px;overflow-y:auto;font-size:9px;line-height:1.6;}
+.msg-log-entry{padding:2px 0;border-bottom:1px solid var(--border);}
+.msg-log-entry:last-child{border-bottom:none;}
+.msg-log-entry.sent{color:var(--blue);}
+.msg-log-entry.recv{color:var(--green);}
+.msg-log-entry.sys{color:var(--muted);}
+.msg-log-time{color:var(--muted);margin-right:6px;}
+
+/* ADVANCED */
+.adv-toggle{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px 14px;cursor:pointer;font-size:11px;color:var(--muted);display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;transition:all 0.15s;}
+.adv-toggle:hover{border-color:var(--border2);}
+.adv-toggle.open{color:var(--blue);border-color:rgba(61,168,245,0.25);}
+.adv-body{display:none;margin-bottom:12px;}
+.adv-body.open{display:block;}
+.adv-row{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap;}
+.adv-info-item{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:8px 12px;font-size:10px;flex:1;min-width:130px;}
+.adv-info-label{color:var(--muted);font-size:8px;text-transform:uppercase;letter-spacing:1px;margin-bottom:2px;}
+.adv-info-val{color:var(--text);}
+
+/* DISCONNECT */
+.disc-btn{width:100%;padding:12px;margin-top:14px;border-radius:10px;border:1px solid rgba(245,80,61,0.3);background:var(--red-dim);color:var(--red);font-family:'Space Mono',monospace;font-size:11px;font-weight:bold;cursor:pointer;transition:all 0.15s;}
+.disc-btn:hover{background:rgba(245,80,61,0.14);}
+
+/* WRITE MODAL */
+#writeModal{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:100;align-items:center;justify-content:center;}
+.modal-box{background:var(--surface);border:1px solid var(--border2);border-radius:16px;padding:22px;width:88%;max-width:340px;}
+.modal-box h3{font-family:'Syne',sans-serif;color:#e6f0f8;margin-bottom:6px;font-size:16px;}
+.modal-char-label{font-size:10px;color:var(--muted);margin-bottom:12px;}
+.modal-box input{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px;color:var(--text);font-family:'Space Mono',monospace;font-size:13px;margin-bottom:6px;outline:none;}
+.modal-box input:focus{border-color:var(--blue);}
+.modal-hint{font-size:9px;color:var(--muted);margin-bottom:16px;line-height:1.7;}
+.modal-hint code{color:var(--green);background:var(--green-dim);padding:1px 5px;border-radius:3px;}
+.modal-btns{display:flex;gap:8px;justify-content:flex-end;}
+.mbtn-cancel{padding:8px 16px;border-radius:8px;background:transparent;border:1px solid var(--border);color:var(--muted);font-family:'Space Mono',monospace;cursor:pointer;}
+.mbtn-send{padding:8px 18px;border-radius:8px;background:var(--blue);border:none;color:#060a0d;font-family:'Space Mono',monospace;font-weight:bold;cursor:pointer;}
+
+/* PULSE ANIMATION */
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(61,168,245,0.4);}50%{box-shadow:0 0 0 8px rgba(61,168,245,0);}}
+.pulsing{animation:pulse 1.5s infinite;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
+.fadein{animation:fadeIn 0.3s ease;}
+</style>
+</head>
+<body>
+
+<div class="app-header">
+  <div class="app-title">📡 NET·HOME</div>
+  <div class="app-sub">Controllo dispositivi via rete locale</div>
+  <div class="conn-mode-badge">📶 Wi-Fi / Hotspot / WebSocket</div>
+</div>
+
+<div id="status"><span class="info">⬆ Connettiti a un dispositivo sulla tua rete locale.</span></div>
+
+<!-- CONNECT SECTION -->
+<div id="connectSection">
+  <div class="connect-card">
+    <div class="connect-card-title">🔌 Connetti dispositivo</div>
+
+    <div class="conn-tabs">
+      <button class="conn-tab active" onclick="switchTab('ws')">📡 WebSocket</button>
+      <button class="conn-tab" onclick="switchTab('http')">🌐 HTTP</button>
+      <button class="conn-tab" onclick="switchTab('msg')">💬 Messaggio</button>
+    </div>
+
+    <!-- TAB: WebSocket -->
+    <div class="tab-pane active" id="tab-ws">
+      <div class="input-group">
+        <div class="input-label">Indirizzo IP (es. 192.168.1.100)</div>
+        <input class="text-input" id="ws-host" placeholder="192.168.1.100" value="192.168.1.100"/>
+      </div>
+      <div class="input-group">
+        <div class="input-label">Porta WebSocket</div>
+        <div class="input-row">
+          <input class="text-input port" id="ws-port" placeholder="8080" value="8080"/>
+          <input class="text-input" id="ws-name" placeholder="Nome dispositivo (opzionale)"/>
+        </div>
+      </div>
+      <button class="connect-btn" id="wsConnBtn" onclick="connectWS()">CONNETTI VIA WEBSOCKET →</button>
+      <div class="info-box">
+        <strong>Come funziona:</strong> installa un server WebSocket sul dispositivo target.<br>
+        Esempio con Node.js: <code>npx ws-server --port 8080</code><br>
+        Esempio con Python: <code>pip install websockets</code> poi esegui lo script server incluso nella pagina.<br>
+        Su <strong>Arduino ESP32/ESP8266</strong>: usa la libreria <code>WebSocketsServer</code>.
+      </div>
+    </div>
+
+    <!-- TAB: HTTP -->
+    <div class="tab-pane" id="tab-http">
+      <div class="input-group">
+        <div class="input-label">URL base del dispositivo</div>
+        <input class="text-input" id="http-url" placeholder="http://192.168.1.100:80"/>
+      </div>
+      <div class="input-group">
+        <div class="input-label">Nome dispositivo</div>
+        <input class="text-input" id="http-name" placeholder="Il mio dispositivo"/>
+      </div>
+      <button class="connect-btn" id="httpConnBtn" onclick="connectHTTP()">CONNETTI VIA HTTP →</button>
+      <div class="info-box">
+        <strong>Come funziona:</strong> il dispositivo espone un endpoint HTTP.<br>
+        I comandi vengono inviati come richieste GET/POST a <code>/cmd?action=ON</code>.<br>
+        Compatibile con ESP8266, Raspberry Pi, server Flask, ecc.
+      </div>
+    </div>
+
+    <!-- TAB: Messaggio -->
+    <div class="tab-pane" id="tab-msg">
+      <div class="input-group">
+        <div class="input-label">Canale / Webhook URL</div>
+        <input class="text-input" id="msg-url" placeholder="https://... oppure nome canale"/>
+      </div>
+      <div class="input-group">
+        <div class="input-label">Nome dispositivo / destinatario</div>
+        <input class="text-input" id="msg-name" placeholder="es. Casa, Ufficio, Arduino"/>
+      </div>
+      <button class="connect-btn" id="msgConnBtn" onclick="connectMSG()">AGGIUNGI CANALE →</button>
+      <div class="info-box">
+        <strong>Come funziona:</strong> i comandi vengono inviati come messaggi POST a un webhook.<br>
+        Compatibile con <strong>MQTT over HTTP</strong>, <strong>Home Assistant webhooks</strong>, <strong>n8n</strong>, <strong>Telegram Bot</strong>, ecc.<br>
+        Formato payload: <code>{"action":"ON","device":"luce1"}</code>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="deviceList"></div>
+<div id="devicePanel"></div>
+
+<!-- WRITE MODAL -->
+<div id="writeModal">
+  <div class="modal-box">
+    <h3>✏️ Invia comando</h3>
+    <div class="modal-char-label" id="modalCharLabel"></div>
+    <input id="writeInput" placeholder="Testo: ON, OFF, 1, 0 ..."/>
+    <div class="modal-hint">Testo: <code>ON</code> / <code>OFF</code> / <code>PLAY</code><br>JSON: <code>{"action":"set","value":255}</code></div>
+    <div class="modal-btns">
+      <button class="mbtn-cancel" onclick="closeWrite()">Annulla</button>
+      <button class="mbtn-send" onclick="doWrite()">INVIA ↵</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════
+//  DATABASE DISPOSITIVI (riutilizzato dall'originale)
+// ══════════════════════════════════════════════════════
+const DEVICE_DB = [
+  { match: n => /yeelight|xiaomi.*bulb|mi.*light|mipow|govee|sengled|lifx|hue|wiz|tuya|smart.*bulb|bulb|luce|light/i.test(n),
+    icon:'💡', type:'Lampadina Smart', color:'#f5c842', colorDim:'rgba(245,200,66,0.12)',
+    desc:'Lampadina intelligente controllabile via rete locale. Accendi, spegni, regola luminosità e colore.',
+    features:[{i:'💡',n:'Luce'},{i:'🌈',n:'Colore'},{i:'🔆',n:'Luminosità'},{i:'⏱️',n:'Timer'}],
+    commands:[
+      {icon:'💡',label:'ACCENDI',color:'--yellow',action:'on',msg:'ON'},
+      {icon:'🌑',label:'SPEGNI',color:'--muted',action:'off',msg:'OFF'},
+      {icon:'🔆',label:'MAX',color:'--yellow',action:'max',msg:'MAX'},
+      {icon:'🔅',label:'MIN',color:'--blue',action:'min',msg:'MIN'},
+      {icon:'🌈',label:'COLORE',color:'--purple',action:'color',msg:'COLOR'},
+      {icon:'🌡️',label:'CALDO',color:'--orange',action:'warm',msg:'WARM'},
+    ]
+  },
+  { match: n => /cuffie|airpod|buds|headphone|earphone|auric|jabra|sony.*wh|bose|sennheiser|beats|jbl.*head/i.test(n),
+    icon:'🎧', type:'Cuffie / Auricolari', color:'#b06af5', colorDim:'rgba(176,106,245,0.12)',
+    desc:'Cuffie collegate in rete. Controlla riproduzione audio e volume.',
+    features:[{i:'🎵',n:'Audio'},{i:'🎤',n:'Microfono'},{i:'🔇',n:'ANC'},{i:'🔋',n:'Batteria'}],
+    commands:[
+      {icon:'▶️',label:'PLAY',color:'--green',action:'play',msg:'PLAY'},
+      {icon:'⏸️',label:'PAUSA',color:'--yellow',action:'pause',msg:'PAUSE'},
+      {icon:'⏭️',label:'AVANTI',color:'--blue',action:'next',msg:'NEXT'},
+      {icon:'⏮️',label:'DIETRO',color:'--blue',action:'prev',msg:'PREV'},
+      {icon:'🔊',label:'VOL +',color:'--green',action:'vol+',msg:'VOLUP'},
+      {icon:'🔉',label:'VOL −',color:'--muted',action:'vol-',msg:'VOLDOWN'},
+    ]
+  },
+  { match: n => /speaker|cassa|jbl|bose|marshall|harman|ue.*boom|soundlink/i.test(n),
+    icon:'🔊', type:'Cassa / Speaker', color:'#3da8f5', colorDim:'rgba(61,168,245,0.12)',
+    desc:'Altoparlante connesso in rete. Controlla la musica e il volume.',
+    features:[{i:'🎵',n:'Audio'},{i:'🔊',n:'Volume'},{i:'🔋',n:'Batteria'},{i:'📻',n:'Radio'}],
+    commands:[
+      {icon:'▶️',label:'PLAY',color:'--green',action:'play',msg:'PLAY'},
+      {icon:'⏸️',label:'PAUSA',color:'--yellow',action:'pause',msg:'PAUSE'},
+      {icon:'⏭️',label:'AVANTI',color:'--blue',action:'next',msg:'NEXT'},
+      {icon:'⏮️',label:'DIETRO',color:'--blue',action:'prev',msg:'PREV'},
+      {icon:'🔊',label:'VOL +',color:'--green',action:'vol+',msg:'VOLUP'},
+      {icon:'🔉',label:'VOL −',color:'--muted',action:'vol-',msg:'VOLDOWN'},
+    ]
+  },
+  { match: n => /tv|television|samsung.*tv|lg.*tv|sony.*bravia|philips.*tv|hisense|tcl|android.*tv/i.test(n),
+    icon:'📺', type:'Smart TV', color:'#3da8f5', colorDim:'rgba(61,168,245,0.12)',
+    desc:'Televisore smart in rete locale. Controlla volume, canali e riproduzione.',
+    features:[{i:'🎬',n:'Video'},{i:'🔊',n:'Audio'},{i:'📡',n:'Canali'},{i:'🌐',n:'Internet'}],
+    commands:[
+      {icon:'⚡',label:'ACCENDI',color:'--green',action:'on',msg:'ON'},
+      {icon:'⏹️',label:'SPEGNI',color:'--red',action:'off',msg:'OFF'},
+      {icon:'🔊',label:'VOL +',color:'--green',action:'vol+',msg:'VOLUP'},
+      {icon:'🔉',label:'VOL −',color:'--muted',action:'vol-',msg:'VOLDOWN'},
+      {icon:'📺',label:'CH +',color:'--blue',action:'ch+',msg:'CHUP'},
+      {icon:'📡',label:'CH −',color:'--blue',action:'ch-',msg:'CHDOWN'},
+    ]
+  },
+  { match: n => /arduino|esp32|esp8266|nrf|micro:bit|raspberry|rpi/i.test(n),
+    icon:'🤖', type:'Arduino / Microcontrollore', color:'#2af5a8', colorDim:'rgba(42,245,168,0.1)',
+    desc:'Microcontrollore connesso via Wi-Fi. Invia comandi per controllare LED, motori, sensori e GPIO.',
+    features:[{i:'💡',n:'LED'},{i:'⚙️',n:'Motori'},{i:'🌡️',n:'Sensori'},{i:'🔌',n:'GPIO'}],
+    commands:[
+      {icon:'💡',label:'LED ON',color:'--green',action:'ledon',msg:'1'},
+      {icon:'🌑',label:'LED OFF',color:'--muted',action:'ledoff',msg:'0'},
+      {icon:'⚙️',label:'MOTORE +',color:'--blue',action:'mot+',msg:'F'},
+      {icon:'⛔',label:'STOP',color:'--red',action:'stop',msg:'S'},
+      {icon:'📊',label:'STATUS',color:'--yellow',action:'status',msg:'?'},
+      {icon:'🔄',label:'RESET',color:'--purple',action:'reset',msg:'R'},
+    ]
+  },
+  { match: n => /watch|band|fit|garmin|fitbit|amazfit|mi.*band|galaxy.*watch/i.test(n),
+    icon:'⌚', type:'Smartwatch / Fitness', color:'#2af5a8', colorDim:'rgba(42,245,168,0.1)',
+    desc:'Orologio smart connesso in rete.',
+    features:[{i:'❤️',n:'Cardio'},{i:'🏃',n:'Passi'},{i:'😴',n:'Sonno'},{i:'📳',n:'Vibra'}],
+    commands:[
+      {icon:'❤️',label:'CARDIO',color:'--red',action:'hr',msg:'HR'},
+      {icon:'🏃',label:'PASSI',color:'--green',action:'steps',msg:'STEPS'},
+      {icon:'🔋',label:'BATTERIA',color:'--yellow',action:'battery',msg:'BATTERY'},
+      {icon:'📳',label:'VIBRA',color:'--purple',action:'vibrate',msg:'VIBRATE'},
+    ]
+  },
+];
+
+const DEVICE_GENERIC = {
+  icon:'📶', type:'Dispositivo di rete', color:'#3da8f5', colorDim:'rgba(61,168,245,0.1)',
+  desc:'Dispositivo connesso alla rete locale. Invia messaggi personalizzati.',
+  features:[{i:'📡',n:'Rete'},{i:'💬',n:'Messaggi'},{i:'📊',n:'Dati'}],
+  commands:[
+    {icon:'📊',label:'STATUS',color:'--blue',action:'status',msg:'STATUS'},
+    {icon:'🏓',label:'PING',color:'--green',action:'ping',msg:'PING'},
+  ]
+};
+
+// ══════════════════════════════════════════════════════
+//  STATO
+// ══════════════════════════════════════════════════════
+let devices = [];
+let currentDevIdx = -1;
+let writeTarget = null;
+
+function log(msg, type='info'){
+  document.getElementById('status').innerHTML=`<span class="${type}">${msg}</span>`;
+}
+
+function matchDevice(name){
+  for(const d of DEVICE_DB){
+    if(d.match(name||'')) return {...d};
+  }
+  return {...DEVICE_GENERIC};
+}
+
+// ══════════════════════════════════════════════════════
+//  TAB SWITCHER
+// ══════════════════════════════════════════════════════
+function switchTab(tab){
+  document.querySelectorAll('.conn-tab').forEach((t,i)=>{
+    const tabs=['ws','http','msg'];
+    t.classList.toggle('active', tabs[i]===tab);
+  });
+  document.querySelectorAll('.tab-pane').forEach(p=>p.classList.remove('active'));
+  document.getElementById('tab-'+tab).classList.add('active');
+}
+
+// ══════════════════════════════════════════════════════
+//  CONNESSIONE WEBSOCKET
+// ══════════════════════════════════════════════════════
+function connectWS(){
+  const host = document.getElementById('ws-host').value.trim();
+  const port = document.getElementById('ws-port').value.trim()||'8080';
+  const name = document.getElementById('ws-name').value.trim() || host;
+  if(!host){log('❌ Inserisci un indirizzo IP valido.','err');return;}
+
+  const url = `ws://${host}:${port}`;
+  log(`⏳ Connessione a ${url}...`,'info');
+  document.getElementById('wsConnBtn').disabled = true;
+
+  let ws;
+  try {
+    ws = new WebSocket(url);
+  } catch(e) {
+    log('❌ URL non valido: '+e.message,'err');
+    document.getElementById('wsConnBtn').disabled = false;
+    return;
+  }
+
+  const timeout = setTimeout(()=>{
+    ws.close();
+    log('❌ Timeout: nessuna risposta da '+url,'err');
+    document.getElementById('wsConnBtn').disabled = false;
+  }, 6000);
+
+  ws.onopen = () => {
+    clearTimeout(timeout);
+    const typeInfo = matchDevice(name);
+    const entry = {
+      name, host, port, url, ws, type:'ws',
+      typeInfo, connected:true,
+      msgLog:[], connectedAt: new Date()
+    };
+    const existing = devices.findIndex(d=>d.url===url);
+    if(existing>=0){ devices[existing]=entry; }
+    else { devices.push(entry); }
+    const idx = existing>=0?existing:devices.length-1;
+    log(`✅ Connesso a ${name} (${url})`, 'ok');
+    document.getElementById('wsConnBtn').disabled = false;
+    renderList();
+    showPanel(idx);
+  };
+
+  ws.onmessage = (e) => {
+    const idx = devices.findIndex(d=>d.url===url);
+    if(idx<0) return;
+    devices[idx].msgLog.unshift({dir:'recv', text:e.data, time:new Date()});
+    if(devices[idx].msgLog.length>50) devices[idx].msgLog.pop();
+    log(`🔔 Ricevuto: ${e.data}`,'ok');
+    updateMsgLog(idx);
+  };
+
+  ws.onerror = () => {
+    clearTimeout(timeout);
+    log(`❌ Errore connessione a ${url}. Verifica IP, porta e che il server sia attivo.`,'err');
+    document.getElementById('wsConnBtn').disabled = false;
+  };
+
+  ws.onclose = () => {
+    const idx = devices.findIndex(d=>d.url===url);
+    if(idx>=0){
+      devices[idx].connected = false;
+      renderList();
+    }
+    log(`⚠️ Connessione chiusa: ${url}`,'warn');
+  };
+}
+
+// ══════════════════════════════════════════════════════
+//  CONNESSIONE HTTP
+// ══════════════════════════════════════════════════════
+async function connectHTTP(){
+  let url = document.getElementById('http-url').value.trim();
+  const name = document.getElementById('http-name').value.trim() || url;
+  if(!url){log('❌ Inserisci un URL valido.','err');return;}
+  if(!url.startsWith('http')) url = 'http://'+url;
+  document.getElementById('httpConnBtn').disabled = true;
+  log(`⏳ Test connessione a ${url}/ping...`,'info');
+  try {
+    const r = await fetch(url+'/ping', {method:'GET', signal: AbortSignal.timeout(4000)});
+    const text = await r.text().catch(()=>'ok');
+    const typeInfo = matchDevice(name);
+    const entry = { name, url, type:'http', typeInfo, connected:true, msgLog:[], connectedAt:new Date() };
+    devices.push(entry);
+    log(`✅ Connesso a ${name} (${url})`,'ok');
+    renderList();
+    showPanel(devices.length-1);
+  } catch(e) {
+    // Connessione aggiunta lo stesso (potrebbe non avere /ping)
+    const typeInfo = matchDevice(name);
+    const entry = { name, url, type:'http', typeInfo, connected:true, msgLog:[], connectedAt:new Date() };
+    devices.push(entry);
+    log(`⚠️ ${name} aggiunto — /ping non risponde, ma i comandi potrebbero funzionare.`,'warn');
+    renderList();
+    showPanel(devices.length-1);
+  }
+  document.getElementById('httpConnBtn').disabled = false;
+}
+
+// ══════════════════════════════════════════════════════
+//  CONNESSIONE MESSAGGIO / WEBHOOK
+// ══════════════════════════════════════════════════════
+function connectMSG(){
+  const url = document.getElementById('msg-url').value.trim();
+  const name = document.getElementById('msg-name').value.trim() || 'Canale';
+  if(!url){log('❌ Inserisci un URL o nome canale.','err');return;}
+  const typeInfo = matchDevice(name);
+  const entry = { name, url, type:'msg', typeInfo, connected:true, msgLog:[], connectedAt:new Date() };
+  devices.push(entry);
+  log(`✅ Canale "${name}" aggiunto.`,'ok');
+  renderList();
+  showPanel(devices.length-1);
+}
+
+// ══════════════════════════════════════════════════════
+//  INVIA MESSAGGIO/COMANDO
+// ══════════════════════════════════════════════════════
+async function sendMessage(idx, msg){
+  const entry = devices[idx];
+  if(!entry){return;}
+  const logEntry = {dir:'sent', text:msg, time:new Date()};
+  entry.msgLog.unshift(logEntry);
+  if(entry.msgLog.length>50) entry.msgLog.pop();
+
+  if(entry.type === 'ws'){
+    if(entry.ws && entry.ws.readyState === WebSocket.OPEN){
+      entry.ws.send(msg);
+      log(`✅ Inviato: "${msg}"`, 'ok');
+    } else {
+      log(`❌ WebSocket non connesso.`, 'err');
+    }
+  } else if(entry.type === 'http'){
+    try {
+      await fetch(`${entry.url}/cmd?action=${encodeURIComponent(msg)}`, {
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({action:msg, device:entry.name}),
+        signal: AbortSignal.timeout(4000)
+      });
+      log(`✅ Comando "${msg}" inviato via HTTP`, 'ok');
+    } catch(e) {
+      log(`⚠️ "${msg}" inviato (nessuna risposta dal server)`, 'warn');
+    }
+  } else if(entry.type === 'msg'){
+    try {
+      await fetch(entry.url, {
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({action:msg, device:entry.name, timestamp: new Date().toISOString()}),
+        signal: AbortSignal.timeout(5000)
+      });
+      log(`✅ Messaggio "${msg}" inviato`, 'ok');
+    } catch(e) {
+      // Simulato in modalità offline/demo
+      log(`📤 Messaggio "${msg}" — webhook non raggiungibile (demo)`, 'warn');
+    }
+  }
+  updateMsgLog(idx);
+}
+
+// ══════════════════════════════════════════════════════
+//  COMANDI RAPIDI
+// ══════════════════════════════════════════════════════
+async function quickCmd(idx, cmdIdx){
+  const entry = devices[idx];
+  const cmd = entry.typeInfo.commands[cmdIdx];
+  const btn = document.getElementById(`qcb-${idx}-${cmdIdx}`);
+  if(btn){btn.style.opacity='0.5';setTimeout(()=>btn.style.opacity='',300);}
+  const msg = cmd.msg || cmd.action || cmd.label;
+  await sendMessage(idx, msg);
+}
+
+// ══════════════════════════════════════════════════════
+//  LISTA DISPOSITIVI
+// ══════════════════════════════════════════════════════
+function renderList(){
+  const el = document.getElementById('deviceList');
+  el.innerHTML = '';
+  if(!devices.length) return;
+  const hdr = document.createElement('div');
+  hdr.className = 'list-header';
+  hdr.textContent = `Dispositivi connessi (${devices.length})`;
+  el.appendChild(hdr);
+  devices.forEach((d,i)=>{
+    const card = document.createElement('div');
+    card.className = 'dev-card fadein';
+    card.onclick = ()=>showPanel(i);
+    const dotClass = d.connected?'ws-dot':'ws-dot offline';
+    const connType = d.type==='ws'?'WebSocket':d.type==='http'?'HTTP':'Webhook';
+    card.innerHTML = `
+      <div class="dev-icon-wrap" style="background:${d.typeInfo.colorDim};border-color:${d.typeInfo.color}33">${d.typeInfo.icon}</div>
+      <div class="dev-info">
+        <div class="dev-name">${d.name}</div>
+        <div class="dev-type" style="color:${d.typeInfo.color}">${d.typeInfo.type}</div>
+        <div class="dev-meta"><span class="${dotClass}"></span>${d.connected?'CONNESSO':'OFFLINE'} · ${connType} · ${d.url||d.name}</div>
+      </div>
+      <div class="dev-arrow">›</div>`;
+    el.appendChild(card);
+  });
+}
+
+// ══════════════════════════════════════════════════════
+//  PANNELLO DISPOSITIVO
+// ══════════════════════════════════════════════════════
+function showPanel(idx){
+  currentDevIdx = idx;
+  const entry = devices[idx];
+  const t = entry.typeInfo;
+  const panel = document.getElementById('devicePanel');
+  panel.style.display = 'block';
+  document.getElementById('deviceList').style.display = 'none';
+  document.getElementById('connectSection').style.display = 'none';
+  document.getElementById('status').style.display = 'none';
+
+  const cmds = (t.commands||[]).map((c,ci)=>{
+    const col = c.color?`style="color:var(${c.color})"` : '';
+    return `<div class="qc-btn" id="qcb-${idx}-${ci}" onclick="quickCmd(${idx},${ci})">
+      <div class="qc-icon">${c.icon}</div>
+      <div class="qc-label" ${col}>${c.label}</div>
+    </div>`;
+  }).join('');
+
+  const feats = (t.features||[]).map(f=>`<div class="feat-item active"><div class="feat-icon">${f.i}</div><div class="feat-name">${f.n}</div></div>`).join('');
+
+  const connType = entry.type==='ws'?'WebSocket':entry.type==='http'?'HTTP REST':'Webhook / Messaggio';
+  const connIcon = entry.type==='ws'?'📡':entry.type==='http'?'🌐':'💬';
+
+  panel.innerHTML = `
+    <div class="panel-header">
+      <button class="back-btn" onclick="closePanel()">← Indietro</button>
+      <div class="panel-title-wrap">
+        <div class="panel-title">${entry.name}</div>
+        <div class="panel-sub" style="color:${t.color}">${t.type}</div>
+      </div>
+    </div>
+
+    <div class="id-card" style="background:${t.colorDim};border:1px solid ${t.color}33">
+      <div class="id-card-icon">${t.icon}</div>
+      <div class="id-card-body">
+        <div class="id-card-what" style="color:${t.color}">Tipo dispositivo</div>
+        <div class="id-card-name">${entry.name}</div>
+        <div class="id-card-host">${connIcon} ${connType} · ${entry.url||entry.name}</div>
+        <div class="id-card-type" style="color:${t.color}">${t.type}</div>
+        <div class="id-card-desc">${t.desc}</div>
+      </div>
+    </div>
+
+    ${feats?`<div class="feat-section"><div class="feat-title">Funzionalità</div><div class="feat-grid">${feats}</div></div>`:''}
+    ${cmds?`<div class="qc-section"><div class="qc-title">Comandi rapidi</div><div class="qc-grid">${cmds}</div></div>`:''}
+
+    <!-- INVIA MESSAGGIO -->
+    <div class="msg-section">
+      <div class="msg-title">💬 Invia messaggio / comando</div>
+      <div class="msg-box">
+        <div class="msg-row">
+          <input class="msg-input" id="freeInput-${idx}" placeholder="Es: ON, OFF, STATUS, 255 ..." onkeydown="if(event.key==='Enter')sendFree(${idx})"/>
+          <button class="msg-send-btn" onclick="sendFree(${idx})">INVIA ↵</button>
+        </div>
+        <div class="msg-log" id="msgLog-${idx}">
+          <div style="color:var(--muted);font-size:9px">Nessun messaggio ancora.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- AVANZATO -->
+    <div class="adv-toggle" id="advToggle" onclick="toggleAdv()">
+      <span>⚙️ Informazioni connessione</span><span id="advArrow">›</span>
+    </div>
+    <div class="adv-body" id="advBody">
+      <div class="adv-row">
+        <div class="adv-info-item"><div class="adv-info-label">Tipo</div><div class="adv-info-val">${connType}</div></div>
+        <div class="adv-info-item"><div class="adv-info-label">Indirizzo</div><div class="adv-info-val" style="font-size:9px;word-break:break-all">${entry.url||entry.name}</div></div>
+      </div>
+      <div class="adv-row">
+        <div class="adv-info-item"><div class="adv-info-label">Stato</div><div class="adv-info-val" style="color:${entry.connected?'var(--green)':'var(--red)'}">${entry.connected?'● CONNESSO':'● OFFLINE'}</div></div>
+        <div class="adv-info-item"><div class="adv-info-label">Connesso alle</div><div class="adv-info-val">${entry.connectedAt.toLocaleTimeString()}</div></div>
+      </div>
+      <div class="info-box" style="margin-top:0">
+        <strong>Script server Python (WebSocket):</strong><br>
+        <code>pip install websockets</code><br>
+        Esegui: <code>python3 -c "import asyncio,websockets; ...</code><br>
+        Oppure cerca <strong>ws-server.py</strong> online per ESP32/Arduino.
+      </div>
+    </div>
+
+    <button class="disc-btn" onclick="disconnectDevice(${idx})">⊗ DISCONNETTI</button>`;
+
+  updateMsgLog(idx);
+}
+
+function sendFree(idx){
+  const inp = document.getElementById(`freeInput-${idx}`);
+  const val = inp.value.trim();
+  if(!val) return;
+  sendMessage(idx, val);
+  inp.value = '';
+}
+
+function updateMsgLog(idx){
+  const entry = devices[idx];
+  if(!entry) return;
+  const el = document.getElementById(`msgLog-${idx}`);
+  if(!el) return;
+  if(!entry.msgLog.length){
+    el.innerHTML='<div style="color:var(--muted);font-size:9px">Nessun messaggio ancora.</div>';
+    return;
+  }
+  el.innerHTML = entry.msgLog.map(m=>`
+    <div class="msg-log-entry ${m.dir}">
+      <span class="msg-log-time">${m.time.toLocaleTimeString()}</span>
+      ${m.dir==='sent'?'↑':'↓'} ${m.text}
+    </div>`).join('');
+}
+
+function closePanel(){
+  document.getElementById('devicePanel').style.display = 'none';
+  document.getElementById('deviceList').style.display = 'block';
+  document.getElementById('connectSection').style.display = 'block';
+  document.getElementById('status').style.display = 'block';
+  currentDevIdx = -1;
+}
+
+function disconnectDevice(idx){
+  const entry = devices[idx];
+  if(entry.ws){ try{entry.ws.close();}catch{} }
+  devices.splice(idx, 1);
+  renderList();
+  closePanel();
+  log('ℹ️ Dispositivo disconnesso.','info');
+}
+
+function toggleAdv(){
+  const body = document.getElementById('advBody');
+  const toggle = document.getElementById('advToggle');
+  const arrow = document.getElementById('advArrow');
+  const open = body.classList.toggle('open');
+  toggle.classList.toggle('open', open);
+  arrow.textContent = open?'↓':'›';
+}
+
+// ── WRITE MODAL ──
+function openWrite(label, idx){
+  writeTarget = {idx};
+  document.getElementById('writeInput').value = '';
+  document.getElementById('modalCharLabel').textContent = '→ ' + label;
+  document.getElementById('writeModal').style.display = 'flex';
+  setTimeout(()=>document.getElementById('writeInput').focus(), 100);
+}
+function closeWrite(){ document.getElementById('writeModal').style.display='none'; writeTarget=null; }
+function doWrite(){
+  const raw = document.getElementById('writeInput').value.trim();
+  closeWrite();
+  if(!raw || writeTarget===null) return;
+  sendMessage(writeTarget.idx, raw);
+}
+
+document.getElementById('writeModal').onclick = e=>{
+  if(e.target===document.getElementById('writeModal')) closeWrite();
+};
+document.getElementById('writeInput').onkeydown = e=>{ if(e.key==='Enter') doWrite(); };
+</script>
+</body>
+</html>
